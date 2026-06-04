@@ -1,0 +1,96 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  TUTOR
+  STUDENT
+}
+
+enum TutorMode {
+  ONLINE
+  PHYSICAL
+  GROUP
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String?
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(STUDENT)
+  image        String?
+  createdAt    DateTime @default(now())
+
+  tutor Tutor?
+}
+
+model Tutor {
+  id            String      @id @default(cuid())
+  name          String
+  slug          String      @unique
+  bio           String?
+  location      String?
+  district      String?
+  modes         TutorMode[]
+  pricePerHour  Int?
+  verified      Boolean     @default(false)
+  avatarEmoji   String      @default("teacher")
+  bannerVariant Int         @default(1)
+  avgRating     Float       @default(0)
+  reviewCount   Int         @default(0)
+  createdAt     DateTime    @default(now())
+
+  subjects Subject[]
+  reviews  Review[]
+
+  userId String? @unique
+  user   User?   @relation(fields: [userId], references: [id])
+}
+
+model Subject {
+  id         String   @id @default(cuid())
+  name       String
+  slug       String   @unique
+  icon       String   @default("book")
+  tutorCount Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  tutors Tutor[]
+}
+
+model Review {
+  id         String       @id @default(cuid())
+  authorName String
+  authorRole String?
+  rating     Int
+  body       String
+  status     ReviewStatus @default(PENDING)
+  createdAt  DateTime     @default(now())
+
+  tutorId String
+  tutor   Tutor  @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+}
+
+model BlogPost {
+  id         String   @id @default(cuid())
+  title      String
+  slug       String   @unique
+  excerpt    String?
+  content    String
+  coverEmoji String   @default("note")
+  published  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
